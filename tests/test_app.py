@@ -10,6 +10,7 @@ from streamlit.testing.v1 import AppTest
 
 import data
 from assets import ASSETS, CATEGORIES
+from app.components.charts import MUTED_ASSET_COLOR, create_main_chart
 
 APP = str(Path(__file__).parent.parent / "app.py")
 
@@ -174,6 +175,8 @@ def test_strategy_choice_normal_volatility_adjusted_or_both(app):
     assert strategy["mode"] == "lines"
     assert strategy["line"]["width"] == 3.5
     assert "fill" not in strategy
+    benchmark = next(trace for trace in drawdown["data"] if trace["name"] == "MSCI World (DM)")
+    assert benchmark["line"]["width"] == 2.4
 
     app.sidebar.radio(key="strategy").set_value("Volatility-adjusted").run()
     assert not app.exception
@@ -185,6 +188,45 @@ def test_strategy_choice_normal_volatility_adjusted_or_both(app):
     assert rows(app) == 2
     assert len(app.get("plotly_chart")) == 4  # main, drawdown and one composition per strategy
     assert "(Normal)" in " ".join(c.value for c in app.caption)
+
+
+def test_chart_colors_scale_past_ten_assets_and_preserve_strategy_colors():
+    assets = [f"Asset {i}" for i in range(100)]
+    strategy_lines = ["Strategy (Normal)", "Strategy (Volatility-adjusted)"]
+    columns = [*assets, *strategy_lines]
+    compare = pd.DataFrame({name: [1.0, 1.1, 1.2] for name in columns})
+    strategies = {"Normal": strategy_lines[0], "Volatility-adjusted": strategy_lines[1]}
+    strategy_colors = {"Normal": "#00C853", "Volatility-adjusted": "#FF1493"}
+
+    fig, colors = create_main_chart(
+        compare,
+        strategies,
+        strategy_colors,
+        True,
+        False,
+        columns,
+        benchmark_names={"Asset 0", "Asset 1"},
+    )
+    traces = {trace.name: trace for trace in fig.data}
+
+    assert len({colors[name] for name in assets}) == len(assets)
+    assert [trace.name for trace in fig.data] == columns
+    assert traces["Asset 0"].line.color == colors["Asset 0"]
+    assert traces["Asset 0"].line.width == 2.4
+    assert traces["Asset 0"].opacity == 1
+    assert traces["Asset 0"].showlegend is True
+    assert traces["Asset 1"].line.color == colors["Asset 1"]
+    assert traces["Asset 2"].line.color == MUTED_ASSET_COLOR
+    assert traces["Asset 2"].line.width == 0.8
+    assert traces["Asset 2"].opacity == 0.18
+    assert traces["Asset 2"].showlegend is False
+    assert traces[strategy_lines[0]].line.color == strategy_colors["Normal"]
+    assert traces[strategy_lines[0]].line.width == 3.5
+    assert traces[strategy_lines[0]].opacity == 1
+    assert traces[strategy_lines[0]].showlegend is True
+    assert traces[strategy_lines[1]].line.color == strategy_colors["Volatility-adjusted"]
+    assert traces[strategy_lines[1]].showlegend is True
+    assert not set(colors.values()) & {"#00C853", "#FF1493", "#0E1117", "#FFFFFF"}
 
 
 def test_currency_choice(app):

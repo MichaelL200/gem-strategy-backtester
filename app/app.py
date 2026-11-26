@@ -491,6 +491,7 @@ fig, colors = create_main_chart(
     bool(benchmarks),
     mobile,
     color_order,
+    benchmark_names=set(benchmarks),
 )
 if not show_assets:
     # Hide after building the chart: the colors were assigned with the assets included, so the
@@ -515,7 +516,7 @@ if benchmarks:
             y=drawdown.values,
             mode="lines",
             name=b,
-            line={"color": colors.get(b), "width": 1.5},  # same color as in the main chart
+            line={"color": colors.get(b), "width": 2.4},  # same color as in the main chart
             showlegend=True,
         )
     drawdown_fig.update_layout(showlegend=True)
