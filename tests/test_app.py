@@ -166,6 +166,14 @@ def test_strategy_choice_normal_volatility_adjusted_or_both(app):
     app.sidebar.radio(key="strategy").set_value("Normal").run()
     assert not app.exception
     assert rows(app) == 1
+    drawdown = json.loads(app.get("plotly_chart")[1].proto.spec)
+    names = [trace["name"] for trace in drawdown["data"]]
+    assert "Strategy" in names
+    assert "0" not in names
+    strategy = next(trace for trace in drawdown["data"] if trace["name"] == "Strategy")
+    assert strategy["mode"] == "lines"
+    assert strategy["line"]["width"] == 3.5
+    assert "fill" not in strategy
 
     app.sidebar.radio(key="strategy").set_value("Volatility-adjusted").run()
     assert not app.exception

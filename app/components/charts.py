@@ -49,8 +49,24 @@ def create_drawdown_chart(results: dict, line_colors: dict[str, str], mobile: bo
             color_discrete_map=line_colors,
         )
     else:
-        fig = px.area(next(iter(results.values())).drawdown * 100, title="Strategy drawdown (%)")
-    fig.update_layout(legend_title_text="", xaxis_title="", yaxis_title="")
+        drawdown = next(iter(results.values())).drawdown * 100
+        fig = px.line(
+            pd.DataFrame({"Strategy": drawdown}),
+            title="Strategy drawdown (%)",
+        )
+    for name in results:
+        line_name = name if both else "Strategy"
+        fig.update_traces(
+            line={"color": line_colors[name], "width": 3.5},
+            selector={"name": line_name},
+        )
+    fig.update_layout(
+        legend_title_text="",
+        xaxis_title="",
+        yaxis_title="",
+        yaxis_ticksuffix="%",
+        hovermode="x unified",
+    )
     return fit_legend(fig, mobile) if both else fig
 
 
