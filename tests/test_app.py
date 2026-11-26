@@ -189,6 +189,25 @@ def test_currency_choice(app):
     assert "Currency: **EUR**" in " ".join(c.value for c in app.caption)
 
 
+def test_editing_one_setting_preserves_other_settings(app):
+    app.slider(key="lookback").set_value(18).run()
+    assert app.slider(key="skip").value == 1
+    assert app.slider(key="rebalance").value == 1
+
+    app.slider(key="skip").set_value(3).run()
+    assert app.slider(key="lookback").value == 18
+    assert app.slider(key="rebalance").value == 1
+
+    app.slider(key="rebalance").set_value(6).run()
+    assert app.slider(key="lookback").value == 18
+    assert app.slider(key="skip").value == 3
+
+    app.sidebar.radio(key="period_mode").set_value("Custom").run()
+    assert app.slider(key="lookback").value == 18
+    assert app.slider(key="skip").value == 3
+    assert app.slider(key="rebalance").value == 6
+
+
 def test_ticker_without_a_known_currency_gets_a_warning_but_is_added(app):
     add_ticker(app, "mystery")
     assert not app.exception

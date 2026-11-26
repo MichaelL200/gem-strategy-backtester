@@ -115,6 +115,7 @@ benchmarks = st.sidebar.multiselect(
     default=default_bench,
     format_func=lambda n: n if n == assets[n] else f"{n} · {assets[n]}",
     label_visibility="collapsed",
+    key="benchmarks",
 )
 
 
@@ -260,8 +261,8 @@ strategy = st.sidebar.radio(
     ],
 )
 with st.sidebar.container(key="lookback_window"):
-    lookback = st.slider("Look back (months)", 1, 24, DEFAULT_LOOKBACK)
-    skip = st.slider("Ignore the most recent (months)", 0, 6, DEFAULT_SKIP)
+    lookback = st.slider("Look back (months)", 1, 24, DEFAULT_LOOKBACK, key="lookback")
+    skip = st.slider("Ignore the most recent (months)", 0, 6, DEFAULT_SKIP, key="skip")
 if lookback > skip:
     st.sidebar.info(f"Window length: **{window_text(lookback, skip)}**")
 else:
@@ -300,7 +301,9 @@ if exclude_outliers and n_assets < backtest.MIN_OUTLIER_ASSETS:
 st.sidebar.divider()
 st.sidebar.markdown("### 5 · Rebalancing")
 st.sidebar.caption("How often the ranking is redone and the portfolio switches to the winner.")
-rebalance = st.sidebar.slider("Rebalance every (months)", 1, 12, DEFAULT_REBALANCE)
+rebalance = st.sidebar.slider(
+    "Rebalance every (months)", 1, 12, DEFAULT_REBALANCE, key="rebalance"
+)
 
 # ---- 6. Backtest period ----------------------------------------------------
 st.sidebar.divider()
@@ -310,6 +313,7 @@ mode = st.sidebar.radio(
     MODES,
     index=MODES.index(COMMON),
     label_visibility="collapsed",
+    key="period_mode",
     captions=[
         "Everything available; assets join once they have enough history",
         "Only when every selected asset can be ranked",
@@ -359,6 +363,7 @@ if mode == CUSTOM:
         min_value=first.date(),
         max_value=last.date(),
         format="YYYY-MM-DD",
+        key="custom_period",
     )
     if len(picked) != 2:
         period_box.info("Pick the end date.")
